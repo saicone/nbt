@@ -72,7 +72,7 @@ How to implement NBT library in your project.
 
 This library contains the following artifacts:
 
-* `nbt` - The main project.
+* `nbt-api` - The main project.
 * `nbt-mapper-adventure` - NBT mapper for [adventure nbt](https://github.com/KyoriPowered/adventure) objects, can be used for [Velocity](https://github.com/PaperMC/Velocity) and [Minestom](https://github.com/Minestom/Minestom).
 * `nbt-mapper-bukkit` - NBT mapper for bukkit-based projects ([SpigotMC](https://www.spigotmc.org/), [PaperMC](https://papermc.io/)... etc).
 * `nbt-mapper-bungeecord` - NBT mapper for [Bungeecord](https://github.com/SpigotMC/BungeeCord) nbt objects.
@@ -91,7 +91,7 @@ This library contains the following artifacts:
 
 ```groovy
 dependencies {
-    implementation 'com.saicone:nbt:1.0.4'
+    implementation 'com.saicone:nbt-api:1.0.4'
 }
 ```
 
@@ -102,7 +102,7 @@ dependencies {
 
 ```kotlin
 dependencies {
-    implementation("com.saicone:nbt:1.0.4")
+    implementation("com.saicone:nbt-api:1.0.4")
 }
 ```
 
@@ -115,7 +115,7 @@ dependencies {
 <dependencies>
     <dependency>
         <groupId>com.saicone</groupId>
-        <artifactId>nbt</artifactId>
+        <artifactId>nbt-api</artifactId>
         <version>1.0.4</version>
         <scope>compile</scope>
     </dependency>

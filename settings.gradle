@@ -7,6 +7,8 @@ pluginManagement {
 
 rootProject.name = 'nbt'
 
+include ':api'
+
 include(
         ':mapper:mapper-adventure',
         ':mapper:mapper-bukkit',

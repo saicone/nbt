@@ -1,0 +1,40 @@
+plugins {
+    id 'me.champeau.jmh' version '0.7.3'
+}
+
+description = 'NBT'
+
+dependencies {
+    testImplementation(platform('org.junit:junit-bom:5.14.3'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+    testImplementation('com.google.code.gson:gson:2.13.2')
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
+}
+
+jmh {
+    warmupIterations = 5
+    iterations = 10
+    fork = 1
+    timeUnit = 'ms'
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            artifactId = 'nbt-api'
+
+            pom {
+                afterEvaluate {
+                    description = 'Multiplatform Named Binary Tag library with customizable abstraction'
+                }
+            }
+        }
+    }
+}

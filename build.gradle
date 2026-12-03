@@ -2,8 +2,6 @@ plugins {
     id 'me.champeau.jmh' version '0.7.3'
 }
 
-description = 'NBT'
-
 allprojects {
     if (project.name == 'mapper' || project.name == 'module') {
         return
@@ -11,10 +9,6 @@ allprojects {
 
     apply plugin: 'java'
     apply plugin: 'idea'
-    apply plugin: 'java-library'
-    apply plugin: 'maven-publish'
-
-    apply from: "$rootDir/gradle/publish-config.gradle"
 
     idea {
         module {
@@ -49,20 +43,6 @@ allprojects {
             links 'https://javadoc.io/doc/com.google.code.gson/gson/latest/'
         }
     }
-
-    publishing {
-        publications {
-            maven(MavenPublication) {
-                from components.java
-
-                pom {
-                    afterEvaluate {
-                        description = 'Multiplatform Named Binary Tag library with customizable abstraction'
-                    }
-                }
-            }
-        }
-    }
 }
 
 subprojects {
@@ -70,18 +50,33 @@ subprojects {
         return
     }
 
-    dependencies {
-        implementation rootProject
-    }
+    apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+
+    apply from: "$rootDir/gradle/publish-config.gradle"
 
     publishing {
         publications {
             maven(MavenPublication) {
-                artifactId = 'nbt-' + project.name
+                from components.java
+            }
+        }
+    }
 
-                pom {
-                    afterEvaluate {
-                        description = "Module \"${project.name}\" of NBT"
+    if (project.name != 'api') {
+        dependencies {
+            api project(':api')
+        }
+
+        publishing {
+            publications {
+                maven(MavenPublication) {
+                    artifactId = 'nbt-' + project.name
+
+                    pom {
+                        afterEvaluate {
+                            description = "Module \"${project.name}\" of NBT"
+                        }
                     }
                 }
             }
@@ -89,29 +84,8 @@ subprojects {
     }
 }
 
-dependencies {
-    testImplementation(platform('org.junit:junit-bom:5.14.3'))
-    testImplementation('org.junit.jupiter:junit-jupiter')
-    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
-    testImplementation('com.google.code.gson:gson:2.13.2')
-}
-
-test {
-    useJUnitPlatform()
-    testLogging {
-        events "passed", "skipped", "failed"
-    }
-}
-
-jmh {
-    warmupIterations = 5
-    iterations = 10
-    fork = 1
-    timeUnit = 'ms'
-}
-
 def javadocProjects= [
-        ':',
+        ':api',
         ':mapper:mapper-adventure',
         ':mapper:mapper-bukkit',
         ':mapper:mapper-bungeecord',
