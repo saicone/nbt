@@ -5,7 +5,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly('com.viaversion:nbt:5.2.0') { transitive = false }
+    compileOnly(libs.viaversion.nbt) { transitive = false }
 }
 
 javadoc {

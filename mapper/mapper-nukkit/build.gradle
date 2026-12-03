@@ -5,5 +5,5 @@ repositories {
 }
 
 dependencies {
-    compileOnly('cn.nukkit:nukkit:1.0-SNAPSHOT') { transitive = false }
+    compileOnly(libs.nukkit) { transitive = false }
 }

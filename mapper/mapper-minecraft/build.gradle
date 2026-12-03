@@ -11,8 +11,8 @@ configurations {
 }
 
 dependencies {
-    compileOnlyWith('org.spigotmc:spigot:26.1-R0.1-SNAPSHOT') { transitive = false }
-    compileOnly 'it.unimi.dsi:fastutil:8.5.18'
+    compileOnlyWith(libs.spigot) { transitive = false }
+    compileOnly libs.fastutil
 }
 
 java {

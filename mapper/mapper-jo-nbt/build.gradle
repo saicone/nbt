@@ -1,11 +1,11 @@
 description = 'NBT Mapper JO-NBT'
 
 dependencies {
-    compileOnly 'se.llbit:jo-nbt:1.3.0'
+    compileOnly libs.jo.nbt
 }
 
 javadoc {
     options {
-        links 'https://javadoc.io/doc/se.llbit/jo-nbt/1.3.0/'
+        links "https://javadoc.io/doc/se.llbit/jo-nbt/${libs.versions.jo.nbt.get()}/"
     }
 }

@@ -6,7 +6,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.retrooper:packetevents-api:2.11.2'
+    compileOnly libs.packetevents.api
 }
 
 javadoc {

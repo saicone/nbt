@@ -9,8 +9,8 @@ loom {
 }
 
 dependencies {
-    minecraft 'com.mojang:minecraft:1.21.11'
-    mappings 'net.fabricmc:yarn:1.21.11+build.4:v2'
+    minecraft libs.minecraft
+    mappings "net.fabricmc:yarn:${libs.versions.yarn.get()}:v2"
 }
 
 java {
@@ -19,6 +19,6 @@ java {
 
 javadoc {
     options {
-        links 'https://maven.fabricmc.net/docs/yarn-1.21.11+build.4/'
+        links "https://maven.fabricmc.net/docs/yarn-${libs.versions.yarn.get()}/"
     }
 }

@@ -11,7 +11,7 @@ configurations {
 }
 
 dependencies {
-    compileOnlyWith('org.spigotmc:spigot-api:26.1-R0.1-SNAPSHOT') { transitive = false }
+    compileOnlyWith(libs.spigot.api) { transitive = false }
 }
 
 java {
