@@ -9,10 +9,6 @@ dependencies {
     compileOnly libs.bungeecord.nbt
 }
 
-java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(17))
-}
-
 javadoc {
     options {
         links 'https://javadoc.io/doc/net.md-5/bungeecord-nbt/1.21-R0.4/'

@@ -5,19 +5,6 @@ repositories {
     maven { url = uri('https://central.sonatype.com/repository/maven-snapshots') }
 }
 
-configurations {
-    compileOnlyWith
-    compileOnly.extendsFrom compileOnlyWith
-}
-
 dependencies {
-    compileOnlyWith(libs.spigot.api) { transitive = false }
-}
-
-java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(17))
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.release = 11
+    compileOnly(libs.spigot.api) { transitive = false }
 }

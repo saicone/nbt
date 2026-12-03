@@ -13,10 +13,6 @@ dependencies {
     mappings "net.fabricmc:yarn:${libs.versions.yarn.get()}:v2"
 }
 
-java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-}
-
 javadoc {
     options {
         links "https://maven.fabricmc.net/docs/yarn-${libs.versions.yarn.get()}/"

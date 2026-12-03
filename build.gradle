@@ -1,3 +1,5 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+
 plugins {
     id 'me.champeau.jmh' version '0.7.3'
 }
@@ -17,6 +19,14 @@ allprojects {
         }
     }
 
+    configurations.all {
+        if (canBeResolved) {
+            attributes {
+                attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+            }
+        }
+    }
+
     repositories {
         mavenCentral()
     }
@@ -31,9 +41,13 @@ allprojects {
     }
 
     java {
-        toolchain.languageVersion.set(JavaLanguageVersion.of(11))
+        toolchain.languageVersion.set(JavaLanguageVersion.of(25))
         withSourcesJar()
         withJavadocJar()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 11
     }
 
     javadoc {

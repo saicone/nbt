@@ -8,7 +8,3 @@ dependencies {
     compileOnly libs.datafixerupper
     compileOnly libs.fastutil
 }
-
-java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-}

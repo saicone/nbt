@@ -5,13 +5,8 @@ repositories {
     maven { url = uri('https://repo.codemc.io/repository/nms/') }
 }
 
-configurations {
-    compileOnlyWith
-    compileOnly.extendsFrom compileOnlyWith
-}
-
 dependencies {
-    compileOnlyWith(libs.spigot) { transitive = false }
+    compileOnly(libs.spigot) { transitive = false }
     compileOnly libs.fastutil
 }
 
