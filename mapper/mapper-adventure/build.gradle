@@ -6,6 +6,6 @@ dependencies {
 
 javadoc {
     options {
-        links 'https://javadoc.io/doc/net.kyori/adventure-nbt/latest/'
+        links 'https://javadoc.io/doc/net.kyori/adventure-nbt/4.26.1/'
     }
 }

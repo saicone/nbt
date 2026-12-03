@@ -39,8 +39,8 @@ allprojects {
     javadoc {
         options {
             links 'https://docs.oracle.com/en/java/javase/11/docs/api/'
-            links 'https://javadoc.io/doc/org.jetbrains/annotations/latest/'
-            links 'https://javadoc.io/doc/com.google.code.gson/gson/latest/'
+            links 'https://javadoc.io/doc/org.jetbrains/annotations/26.1.0/'
+            links 'https://javadoc.io/doc/com.google.code.gson/gson/2.13.2/'
         }
     }
 }
@@ -111,30 +111,10 @@ tasks.register('allJavadoc', Javadoc) {
     })
 
     options {
-        links 'https://docs.oracle.com/en/java/javase/11/docs/api/'
-        links 'https://javadoc.io/doc/org.jetbrains/annotations/latest/'
-        links 'https://javadoc.io/doc/com.google.code.gson/gson/latest/'
-
-        // Adventure mapper
-        links 'https://javadoc.io/doc/net.kyori/adventure-nbt/latest/'
-
-        // Bungeecord mapper
-        links 'https://javadoc.io/doc/net.md-5/bungeecord-nbt/latest/'
-
-        // jo-nbt mapper
-        links 'https://javadoc.io/doc/se.llbit/jo-nbt/latest/'
-
-        // Minecraft yarn mapper
-        links 'https://maven.fabricmc.net/docs/yarn-1.21.11+build.4/'
-
-        // PacketEvents mapper
-        links 'https://javadocs.packetevents.com/'
-
-        // ViaVersion mapper
-        links 'https://jd.viaversion.com/'
-
-        // Types module
-        links 'https://javadoc.saicone.com/types/'
+        def allLinks = javadocProjects.collect { projectPath ->
+            project(projectPath).javadoc.options.links
+        }.flatten().unique()
+        allLinks.each { link -> links link }
     }
 
     destinationDir = file(project.layout.buildDirectory.dir('docs/all-javadoc'))
