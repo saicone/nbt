@@ -131,6 +131,23 @@ public class TagReaderTest {
     }
 
     @Test
+    public void testUuid() {
+        assertTagEquals(
+                new int[] { -132296786, 2112623056, -1486552928, -920753162 },
+                read("uuid(\"f81d4fae-7dec-11d0-a765-00a0c91e6bf6\")")
+        );
+        assertTagEquals(
+                new int[] { -132296786, 2112623056, -1486552928, -920753162 },
+                read("uuid('f81d4fae-7dec-11d0-a765-00a0c91e6bf6')")
+        );
+        assertTagEquals(
+                Map.of("id", new int[] { -132296786, 2112623056, -1486552928, -920753162 }),
+                read("{id:uuid(\"f81d4fae-7dec-11d0-a765-00a0c91e6bf6\")}")
+        );
+        assertThrows(RuntimeException.class, () -> read("uuid(\"not-a-uuid\")"));
+    }
+
+    @Test
     public void testArrays() {
         assertTagEquals(new byte[] { 127, 0, 0 }, read("[B;127b,0b,0b]"));
         assertTagEquals(new int[] { 12345678, 2147483647 }, read("[I;12345678,2147483647i]"));

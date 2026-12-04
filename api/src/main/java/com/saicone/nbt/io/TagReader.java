@@ -11,7 +11,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -564,18 +563,24 @@ public class TagReader<T> extends Reader {
                     }
                 }
             } else if (trim.startsWith("uuid(") && trim.endsWith(")")) { // Parse unique id
-                final String argument = trim.substring(5, trim.length() - 1).trim();
+                String argument = trim.substring(5, trim.length() - 1).trim();
+                // Strip surrounding quotes, the argument is declared as a string
+                if (argument.length() >= 2 && isQuote(argument.charAt(0)) && argument.charAt(argument.length() - 1) == argument.charAt(0)) {
+                    argument = argument.substring(1, argument.length() - 1);
+                }
                 try {
-                    // Test UUID
-                    UUID.fromString(argument);
-                    // Convert UUID into int[]
-                    final int[] array = new int[4];
-                    final String rawUUID = argument.replace("-", "");
-                    for (int i = 0; i < 32; i = i + 8) {
-                        array[i / 8] = new BigInteger(rawUUID.substring(i, i + 8), 16).intValue();
-                    }
+                    final UUID uuid = UUID.fromString(argument);
+                    // Convert UUID into int[] by splitting its most and least significant bits
+                    final long mostSignificantBits = uuid.getMostSignificantBits();
+                    final long leastSignificantBits = uuid.getLeastSignificantBits();
+                    final int[] array = new int[] {
+                            (int) (mostSignificantBits >>> 32),
+                            (int) mostSignificantBits,
+                            (int) (leastSignificantBits >>> 32),
+                            (int) leastSignificantBits
+                    };
                     return mapper.buildAny(TagType.INT_ARRAY, array);
-                } catch (Throwable e) {
+                } catch (IllegalArgumentException e) {
                     throw new IOException("Invalid UUID value: '" + argument + "'");
                 }
             } else if (unquoted.indexOf('(') >= 0 && unquoted.indexOf(')') >= 0) { // Check for non-unquoted characters
@@ -804,10 +809,25 @@ public class TagReader<T> extends Reader {
         builder.append((char) first);
         mark(1);
         int i;
+        int depth = 0;
         while ((i = read()) != UNKNOWN_CHARACTER) {
+            if (version >= V1_21_5 && depth > 0 && isQuote(i)) {
+                // Read a quoted string argument inside an operation such as uuid("...")
+                builder.append((char) i);
+                builder.append(readQuoted(i)).append((char) i);
+                mark(1);
+                continue;
+            }
             if (isUnquoted(i) || ((i == '(' || i == ')') && version >= V1_21_5)) {
                 mark(1);
                 builder.append((char) i);
+                if (version >= V1_21_5) {
+                    if (i == '(') {
+                        depth++;
+                    } else if (i == ')') {
+                        depth--;
+                    }
+                }
             } else {
                 break;
             }
