@@ -1,7 +1,7 @@
 description = 'NBT Module Types'
 
 dependencies {
-    implementation libs.types
+    implementation libs.types.api
     implementation libs.types.wrapper
 }
 

@@ -18,3 +18,7 @@ javadoc {
         links "https://maven.fabricmc.net/docs/yarn-${libs.versions.yarn.get()}/"
     }
 }
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
