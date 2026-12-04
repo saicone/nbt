@@ -4,6 +4,10 @@ plugins {
     id 'me.champeau.jmh' version '0.7.3'
 }
 
+def libsCatalog = extensions
+        .getByType(VersionCatalogsExtension)
+        .named("libs")
+
 allprojects {
     if (project.name == 'mapper' || project.name == 'module') {
         return
@@ -32,8 +36,8 @@ allprojects {
     }
 
     dependencies {
-        compileOnly libs.gson
-        compileOnly libs.annotations
+        compileOnly libsCatalog.findLibrary("gson").get()
+        compileOnly libsCatalog.findLibrary("annotations").get()
     }
 
     compileJava {
@@ -53,8 +57,8 @@ allprojects {
     javadoc {
         options {
             links 'https://docs.oracle.com/en/java/javase/11/docs/api/'
-            links "https://javadoc.io/doc/org.jetbrains/annotations/${libs.versions.annotations.get()}/"
-            links "https://javadoc.io/doc/com.google.code.gson/gson/${libs.versions.gson.get()}/"
+            links "https://javadoc.io/doc/org.jetbrains/annotations/${libsCatalog.findVersion("annotations").get()}/"
+            links "https://javadoc.io/doc/com.google.code.gson/gson/${libsCatalog.findVersion("gson").get()}/"
         }
     }
 }
