@@ -177,6 +177,16 @@ public class TagOps<T> implements DynamicOps<T> {
         return this.mapper.build(TagType.DOUBLE, value);
     }
 
+    // Annotation is skipped to maintain support with old versions
+    //@Override
+    public DataResult<Boolean> getBooleanValue(T input) {
+        final Object value = this.mapper.extract(input);
+        if (value instanceof Boolean bool) {
+            return DataResult.success(bool);
+        }
+        return DataResult.error(() -> "Not a boolean: " + input);
+    }
+
     @Override
     public T createBoolean(boolean value) {
         return this.mapper.build(TagType.BYTE, value);

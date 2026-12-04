@@ -8,3 +8,7 @@ dependencies {
     compileOnly libs.datafixerupper
     compileOnly libs.fastutil
 }
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
