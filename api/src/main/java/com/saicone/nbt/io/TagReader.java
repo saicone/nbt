@@ -189,11 +189,14 @@ public class TagReader<T> extends Reader {
         final int result = checkInteger(s, start, end);
         if (result == end) {
             return true;
-        } else if (checkDecimal(s, result, end) == end) {
-            return false;
-        } else {
-            return null;
         }
+        final char c = s.charAt(result);
+        if (c == '.' || ((c == 'e' || c == 'E') && result > start)) {
+            if (checkDecimal(s, result, end) == end) {
+                return false;
+            }
+        }
+        return null;
     }
 
     /**
@@ -302,23 +305,28 @@ public class TagReader<T> extends Reader {
      * @return      the latest index that was detected as decimal, exclusive value.
      */
     protected int checkDecimal(@NotNull String s, int start, int end) {
-        boolean decimal = false;
-        for (int i = start; i < end; i++) {
-            final char c = s.charAt(i);
-            if (!Character.isDigit(c)) {
-                if (decimal) {
-                    // Check for E notation
-                    if ((c == 'e' || c == 'E') && version >= V1_21_5 && i + 1 < end) {
-                        return checkInteger(s, i + 1, end);
-                    }
-                } else if (c == '.') {
-                    decimal = true;
-                    continue;
-                }
-                return i;
+        int i = start;
+        // Optional fractional part
+        if (i < end && s.charAt(i) == '.') {
+            i++;
+            while (i < end && Character.isDigit(s.charAt(i))) {
+                i++;
             }
         }
-        return end;
+        // Optional exponent part
+        if (i < end && (s.charAt(i) == 'e' || s.charAt(i) == 'E') && version >= V1_21_5) {
+            int j = i + 1;
+            if (j < end && isLeadingSign(s.charAt(j))) {
+                j++;
+            }
+            if (j < end && Character.isDigit(s.charAt(j))) {
+                i = j;
+                while (i < end && Character.isDigit(s.charAt(i))) {
+                    i++;
+                }
+            }
+        }
+        return i;
     }
 
     /**
@@ -423,7 +431,11 @@ public class TagReader<T> extends Reader {
             reset();
             return readListTag();
         } else {
-            return readValueTag(first);
+            final A value = readValueTag(first);
+            if (value == null) {
+                reset();
+            }
+            return value;
         }
     }
 
@@ -568,7 +580,7 @@ public class TagReader<T> extends Reader {
                 }
             } else if (unquoted.indexOf('(') >= 0 && unquoted.indexOf(')') >= 0) { // Check for non-unquoted characters
                 throw new IOException("Invalid operation: '" + unquoted + "'");
-            } else if (trim.charAt(0) == '0' && trim.length() >= 3) { // Normalize integer number
+            } else if (trim.charAt(0) == '0' && trim.length() >= 3) { // Parse radix integer number
                 // Extract radix by prefix
                 final int radix;
                 switch (trim.charAt(1)) {
@@ -587,30 +599,11 @@ public class TagReader<T> extends Reader {
                         break;
                 }
                 if (radix > 0) {
-                    // Ignore suffixes
-                    final int end;
-                    if (isIntegerSuffix(last)) {
-                        if (isSignednessSuffix(tolast)) {
-                            end = trim.length() - 2;
-                        } else {
-                            end = trim.length() - 1;
-                        }
-                    } else if (isSignednessSuffix(last)) {
-                        end = trim.length() - 1;
-                    } else {
-                        end = trim.length();
-                    }
-                    // Parse integer number
-                    if (end > 3) {
-                        try {
-                            final long number = Long.parseLong(trim.substring(2, end).replace('_', '\0'), radix);
-                            trim = number + trim.substring(end);
-                        } catch (NumberFormatException ignored) { }
-                    }
+                    return readRadixTag(trim, radix);
                 }
             }
 
-            trim = trim.replace('_', '\0');
+            trim = trim.replace("_", "");
 
             type = getType(last);
             if (type != null) {
@@ -621,7 +614,7 @@ public class TagReader<T> extends Reader {
                     trim = trim.substring(0, trim.length() - 1);
                 }
             } else if (isSignednessSuffix(last)) {
-                unsigned = tolast == 'u' || tolast == 'U';
+                unsigned = last == 'u' || last == 'U';
                 trim = trim.substring(0, trim.length() - 1);
             }
         } else {
@@ -632,7 +625,7 @@ public class TagReader<T> extends Reader {
         }
 
         final Boolean integer = isNumber(trim);
-        if (integer == null || (!integer && unsigned) || (integer && type != null && type.isDecimal())) {
+        if (integer == null || (!integer && unsigned)) {
             return mapper.buildAny(TagType.STRING, unquoted);
         }
 
@@ -661,6 +654,9 @@ public class TagReader<T> extends Reader {
                 }
                 return mapper.buildAny(TagType.INT, Integer.parseInt(trim));
             case Tag.LONG:
+                if (unsigned) {
+                    return mapper.buildAny(TagType.LONG, Long.parseUnsignedLong(trim));
+                }
                 return mapper.buildAny(TagType.LONG, Long.parseLong(trim));
             case Tag.FLOAT:
                 return mapper.buildAny(TagType.FLOAT, Float.parseFloat(trim));
@@ -668,6 +664,114 @@ public class TagReader<T> extends Reader {
                 return mapper.buildAny(TagType.DOUBLE, Double.parseDouble(trim));
             default:
                 throw new IOException("Invalid unquoted tag type: " + type.name());
+        }
+    }
+
+    /**
+     * Read radix-prefixed integer tag (hexadecimal {@code 0x} or binary {@code 0b}).
+     *
+     * @param s     the radix number token, including its {@code 0x}/{@code 0b} prefix.
+     * @param radix the radix of the number, either 16 or 2.
+     * @return      a tag object with the parsed integer value.
+     * @param <A>   the implementation of tag object.
+     * @throws IOException if the number is malformed or out of range.
+     */
+    @NotNull
+    protected <A extends T> A readRadixTag(@NotNull String s, int radix) throws IOException {
+        // Determine the digit part and the trailing suffix part after the radix prefix
+        int end = 2;
+        while (end < s.length()) {
+            final char c = s.charAt(end);
+            if (c == '_') {
+                end++;
+                continue;
+            }
+            if (Character.digit(c, radix) >= 0) {
+                end++;
+                continue;
+            }
+            break;
+        }
+        final String digits = s.substring(2, end).replace("_", "");
+        final String suffix = s.substring(end);
+
+        if (digits.isEmpty()) {
+            return mapper.buildAny(TagType.STRING, s);
+        }
+
+        // Hexadecimal and binary numbers are read as unsigned by default
+        TagType<?> type = null;
+        boolean unsigned = true;
+        if (suffix.length() == 1) {
+            type = getType(suffix.charAt(0));
+            if (type == null || !type.isInteger()) {
+                throw new IOException("Invalid integer suffix: '" + suffix + "'");
+            }
+        } else if (suffix.length() == 2) {
+            final char signedness = suffix.charAt(0);
+            if (signedness == 's' || signedness == 'S') {
+                unsigned = false;
+            } else if (signedness == 'u' || signedness == 'U') {
+                unsigned = true;
+            } else {
+                throw new IOException("Invalid signedness suffix: '" + suffix + "'");
+            }
+            type = getType(suffix.charAt(1));
+            if (type == null || !type.isInteger()) {
+                throw new IOException("Invalid integer suffix: '" + suffix + "'");
+            }
+        } else if (!suffix.isEmpty()) {
+            throw new IOException("Invalid number suffix: '" + suffix + "'");
+        }
+
+        final long value;
+        try {
+            value = Long.parseUnsignedLong(digits, radix);
+        } catch (NumberFormatException e) {
+            throw new IOException("Invalid integer number: '" + s + "'");
+        }
+
+        return buildIntegerTag(type == null ? TagType.INT : type, value, unsigned);
+    }
+
+    /**
+     * Build an integer tag from an unsigned magnitude, applying the requested signedness.
+     *
+     * @param type     the integer tag type.
+     * @param value    the unsigned magnitude of the number.
+     * @param unsigned true to interpret the value as unsigned, false as signed.
+     * @return         a tag object with the parsed integer value.
+     * @param <A>      the implementation of tag object.
+     * @throws IOException if the value does not fit in the requested type and signedness.
+     */
+    @NotNull
+    protected <A extends T> A buildIntegerTag(@NotNull TagType<?> type, long value, boolean unsigned) throws IOException {
+        switch (type.id()) {
+            case Tag.BYTE:
+                if (unsigned ? value > 0xFFL : value > 0x7FL) {
+                    throw new IOException("Value out of range for " + (unsigned ? "unsigned " : "") + "byte: " + value);
+                }
+                return mapper.buildAny(TagType.BYTE, (byte) value);
+            case Tag.SHORT:
+                if (unsigned ? value > 0xFFFFL : value > 0x7FFFL) {
+                    throw new IOException("Value out of range for " + (unsigned ? "unsigned " : "") + "short: " + value);
+                }
+                return mapper.buildAny(TagType.SHORT, (short) value);
+            case Tag.INT:
+                if (unsigned ? value > 0xFFFFFFFFL : value > 0x7FFFFFFFL) {
+                    throw new IOException("Value out of range for " + (unsigned ? "unsigned " : "") + "int: " + value);
+                }
+                return mapper.buildAny(TagType.INT, (int) value);
+            case Tag.LONG:
+                if (unsigned) {
+                    return mapper.buildAny(TagType.LONG, value);
+                }
+                if (value < 0) {
+                    throw new IOException("Value out of range for long: " + value);
+                }
+                return mapper.buildAny(TagType.LONG, value);
+            default:
+                throw new IOException("Invalid integer tag type: " + type.name());
         }
     }
 
@@ -918,11 +1022,11 @@ public class TagReader<T> extends Reader {
         if (type != null) {
             switch (type.id()) {
                 case Tag.BYTE_ARRAY:
-                    return readArrayTag(type, true, Byte::parseByte, mapper::byteArray);
+                    return readArrayTag(type, Byte::parseByte, mapper::byteArray);
                 case Tag.INT_ARRAY:
-                    return readArrayTag(type, false, Integer::parseInt, mapper::intArray);
+                    return readArrayTag(type, Integer::parseInt, mapper::intArray);
                 case Tag.LONG_ARRAY:
-                    return readArrayTag(type, true, Long::parseLong, mapper::longArray);
+                    return readArrayTag(type, Long::parseLong, mapper::longArray);
             }
         }
         throw new IOException("Cannot read invalid tag array for suffix: " + (char) id);
@@ -932,7 +1036,6 @@ public class TagReader<T> extends Reader {
      * Read array tag with associated type.
      *
      * @param type          the type of tag array.
-     * @param suffix        the accepted suffix value.
      * @param valueFunction the function that convert string-represented value into required values.
      * @param arrayFunction the function that convert list of array type into required array.
      * @return              an array tag object.
@@ -940,15 +1043,15 @@ public class TagReader<T> extends Reader {
      * @throws IOException if any I/O error occurs.
      */
     @NotNull
-    protected <A extends T> A readArrayTag(@NotNull TagType<?> type, boolean suffix, @NotNull Function<String, Object> valueFunction, @NotNull Function<List<Object>, Object> arrayFunction) throws IOException {
+    protected <A extends T> A readArrayTag(@NotNull TagType<?> type, @NotNull Function<String, Object> valueFunction, @NotNull Function<List<Object>, Object> arrayFunction) throws IOException {
         final List<Object> array = new ArrayList<>();
         String unquoted;
         while (!(unquoted = readUnquoted()).isEmpty()) {
-            if (suffix) {
-                final char last = unquoted.charAt(unquoted.length() - 1);
-                if (last == type.suffix() || last == Character.toLowerCase(type.suffix())) {
-                    unquoted = unquoted.substring(0, unquoted.length() - 1);
-                }
+            // Strip any integer suffix so byte/short/int/long values can be used
+            // interchangeably inside integer arrays.
+            final char last = unquoted.charAt(unquoted.length() - 1);
+            if (isIntegerSuffix(last)) {
+                unquoted = unquoted.substring(0, unquoted.length() - 1);
             }
             if (unquoted.equals("true")) {
                 array.add(valueFunction.apply("1"));

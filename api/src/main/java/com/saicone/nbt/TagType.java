@@ -226,7 +226,7 @@ public class TagType<T> {
      * @return true if this a number value object representation.
      */
     public boolean isInteger() {
-        return id == Tag.BYTE || id == Tag.SHORT || id == Tag.INT;
+        return id == Tag.BYTE || id == Tag.SHORT || id == Tag.INT || id == Tag.LONG;
     }
 
     /**

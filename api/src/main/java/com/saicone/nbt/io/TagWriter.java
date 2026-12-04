@@ -185,7 +185,7 @@ public class TagWriter<T> extends Writer {
      * @throws IOException if any I/O exception occurs.
      */
     public <V> void writePrimitiveTag(@NotNull TagType<V> type, @NotNull V v) throws IOException {
-        if (type == TagType.DOUBLE || type == TagType.INT) {
+        if (type == TagType.DOUBLE || type == TagType.INT || type.suffix() == '\0') {
             write(String.valueOf(v));
         } else {
             write(String.valueOf(v) + type.suffix());
