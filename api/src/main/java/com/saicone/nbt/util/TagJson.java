@@ -128,7 +128,7 @@ public class TagJson {
             if (primitive.isBoolean()) {
                 return mapper.buildAny(TagType.BYTE, primitive.getAsBoolean() ? (byte) 1 : (byte) 0);
             } else if (primitive.isNumber()) {
-                final Number number = primitive.getAsNumber();
+                final Number number = normalizeNumber(primitive.getAsNumber());
                 return mapper.buildAny(TagType.getType(number), number);
             } else if (primitive.isString()) {
                 return mapper.buildAny(TagType.STRING, primitive.getAsString());
@@ -142,7 +142,7 @@ public class TagJson {
             if (first.isJsonPrimitive()) {
                 final JsonPrimitive primitive = first.getAsJsonPrimitive();
                 if (primitive.isNumber()) {
-                    final Number number = primitive.getAsNumber();
+                    final Number number = normalizeNumber(primitive.getAsNumber());
                     if (number instanceof Byte) {
                         final byte[] bytes = new byte[array.size()];
                         int i = 0;
@@ -190,5 +190,42 @@ public class TagJson {
             return mapper.buildAny(TagType.COMPOUND, map);
         }
         throw new IllegalArgumentException("Cannot get value from json: " + element);
+    }
+
+    /**
+     * Normalize a JSON number into a concrete nbt-represented number type.<br>
+     * For in-memory numbers the original type is preserved, since the caller
+     * already declared it. For text-parsed numbers, which have no associated
+     * type, the smallest fitting type is chosen following the vanilla Minecraft
+     * JSON to NBT conversion: byte, short, int, long, float and then double.
+     *
+     * @param number the number to normalize.
+     * @return       a concrete number type.
+     */
+    @NotNull
+    private static Number normalizeNumber(@NotNull Number number) {
+        if (number instanceof Byte || number instanceof Short || number instanceof Integer || number instanceof Long || number instanceof Float || number instanceof Double) {
+            return number;
+        }
+
+        final double value = number.doubleValue();
+        if (!Double.isInfinite(value) && value == Math.rint(value) && Math.abs(value) <= Long.MAX_VALUE) {
+            final long l = number.longValue();
+            if (l >= Byte.MIN_VALUE && l <= Byte.MAX_VALUE) {
+                return (byte) l;
+            } else if (l >= Short.MIN_VALUE && l <= Short.MAX_VALUE) {
+                return (short) l;
+            } else if (l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE) {
+                return (int) l;
+            } else {
+                return l;
+            }
+        }
+
+        final float f = number.floatValue();
+        if (Float.isFinite(f) && (double) f == value) {
+            return f;
+        }
+        return value;
     }
 }

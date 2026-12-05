@@ -3,6 +3,7 @@ package com.saicone.nbt;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.saicone.nbt.util.TagJson;
 import org.junit.jupiter.api.Test;
@@ -74,5 +75,24 @@ public class TagJsonTest {
     public void testRead() {
         final Map<String, Object> map = TagJson.fromJson(JSON);
         assertTagSimilar(TagObjects.MAP, map);
+    }
+
+    @Test
+    public void testReadString() {
+        final JsonElement element = JsonParser.parseString(
+                "{\"byte\":1,\"short\":128,\"int\":100000,\"long\":2147483649,\"float\":0.5,\"double\":0.1,"
+                + "\"byte array\":[1,2,3],\"int array\":[100000,200000],\"long array\":[3000000000,4000000000]}"
+        );
+        final Map<String, Object> map = TagJson.fromJson(element);
+
+        assertTagEquals((byte) 1, map.get("byte"));
+        assertTagEquals((short) 128, map.get("short"));
+        assertTagEquals(100000, map.get("int"));
+        assertTagEquals(2147483649L, map.get("long"));
+        assertTagEquals(0.5f, map.get("float"));
+        assertTagEquals(0.1d, map.get("double"));
+        assertTagEquals(new byte[] { 1, 2, 3 }, map.get("byte array"));
+        assertTagEquals(new int[] { 100000, 200000 }, map.get("int array"));
+        assertTagEquals(new long[] { 3000000000L, 4000000000L }, map.get("long array"));
     }
 }
