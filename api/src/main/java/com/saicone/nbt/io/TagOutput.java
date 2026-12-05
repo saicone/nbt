@@ -279,7 +279,7 @@ public class TagOutput<T> implements Closeable {
         output.writeInt(list.size());
 
         for (T t : list) {
-            writeTag(type, t);
+            writeTag(type, mapper.extract(t));
         }
     }
 
