@@ -91,7 +91,7 @@ This library contains the following artifacts:
 
 ```groovy
 dependencies {
-    implementation 'com.saicone:nbt-api:1.0.4'
+    implementation 'com.saicone:nbt-api:1.0.5'
 }
 ```
 
@@ -102,7 +102,7 @@ dependencies {
 
 ```kotlin
 dependencies {
-    implementation("com.saicone:nbt-api:1.0.4")
+    implementation("com.saicone:nbt-api:1.0.5")
 }
 ```
 
@@ -116,7 +116,7 @@ dependencies {
     <dependency>
         <groupId>com.saicone</groupId>
         <artifactId>nbt-api</artifactId>
-        <version>1.0.4</version>
+        <version>1.0.5</version>
         <scope>compile</scope>
     </dependency>
 </dependencies>
