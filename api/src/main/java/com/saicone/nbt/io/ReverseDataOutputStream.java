@@ -104,7 +104,7 @@ public class ReverseDataOutputStream extends FilterOutputStream implements DataO
     @Override
     public void writeChars(@NotNull String s) throws IOException {
         for (int i = 0; i < s.length(); i++) {
-            SHORT.set(shortBuffer, 0, i);
+            SHORT.set(shortBuffer, 0, s.charAt(i));
             out.write(shortBuffer, 0, Short.BYTES);
         }
     }
